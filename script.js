@@ -579,7 +579,7 @@
 
     dialogEl.scrollTop = 0;
     dialogEl.showModal();
-    dialogNameEl.focus();
+    dialogCloseX.focus();
     window.requestAnimationFrame(function () {
       dialogEl.classList.add('is-open');
     });

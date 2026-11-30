@@ -552,10 +552,6 @@ body {
   color: var(--text-primary);
 }
 
-.dialog-name:focus:not(:focus-visible) {
-  outline: none;
-}
-
 .dialog-body {
   font-family: var(--font-sans);
   font-size: 1rem;
