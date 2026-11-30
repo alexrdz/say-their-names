@@ -15,6 +15,11 @@
           publication: 'Arab News',
           title: 'NFL star fined for displaying name of slain Palestinian girl',
           url: 'https://www.arabnews.com/sport/nfl-star-fined-for-displaying-name-of-slain-palestinian-girl-3002000'
+        },
+        {
+          publication: 'Wikipedia',
+          title: 'Killing of Hind Rajab',
+          url: 'https://en.wikipedia.org/wiki/Killing_of_Hind_Rajab'
         }
       ]
     },
@@ -164,9 +169,14 @@
       ],
       sources: [
         {
-          publication: 'Capitol News Illinois',
-          title: '\u2018My own government attempted to execute me,\u2019 Chicago woman shot',
-          url: 'https://capitolnewsillinois.com/news/my-own-government-attempted-to-execute-me/'
+          publication: 'The Guardian',
+          title: 'Family of man killed by off-duty ICE agent in LA demands charges: \u2018The ache will never go away\u2019',
+          url: 'https://www.theguardian.com/us-news/2026/jan/16/keith-porter-jr-ice-killing'
+        },
+        {
+          publication: 'Los Angeles Times',
+          title: 'ICE agent who killed L.A. man accused of child abuse, racism in court filings',
+          url: 'https://www.latimes.com/california/story/2026-01-16/ice-agent-los-angeles-shooting-court-records'
         }
       ]
     },
@@ -199,7 +209,18 @@
         'A Mexican national shot and killed by ICE agents after a traffic stop.',
         'ICE alleged he tried to ram agents with his car, a claim contradicted by three witnesses.'
       ],
-      sources: []
+      sources: [
+        {
+          publication: 'The Texas Tribune',
+          title: 'ICE agent fatally shoots Houston man who agency says tried to run over officer',
+          url: 'https://www.texastribune.org/2026/07/07/ice-fatal-shooting-houston-lorenzo-salgado-araujo/'
+        },
+        {
+          publication: 'Wikipedia',
+          title: 'Killing of Lorenzo Salgado Araujo',
+          url: 'https://en.wikipedia.org/wiki/Killing_of_Lorenzo_Salgado_Araujo'
+        }
+      ]
     },
     {
       name: 'Joan Sebastian Guerrero',
@@ -208,7 +229,18 @@
       paragraphs: [
         'A 26-year-old Colombian national shot and killed by an ICE agent on July 10, 2026, with ICE stating the agent opened fire as Guerrero attempted to drive away.'
       ],
-      sources: []
+      sources: [
+        {
+          publication: 'CNN',
+          title: 'What we know about Joan Sebastian Guerrero, who was fatally shot by an ICE officer in Maine',
+          url: 'https://www.cnn.com/2026/07/15/us/joan-sebastian-guerrero-ice-shooting-maine'
+        },
+        {
+          publication: 'Wikipedia',
+          title: 'Killing of Johan Sebasti\u00e1n Dur\u00e1n Guerrero',
+          url: 'https://en.wikipedia.org/wiki/Killing_of_Johan_Sebasti%C3%A1n_Dur%C3%A1n_Guerrero'
+        }
+      ]
     },
     {
       name: 'Mr. Lunas Campos',
@@ -232,7 +264,7 @@
   var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   function getTimings() {
     if (reducedMotionQuery.matches) {
-      return { fadeIn: 150, hold: 6000, fadeOut: 150, gap: 400, resumeHold: 2400, stepOut: 10, stepIn: 10, dialogFade: 10 };
+      return { fadeIn: 10, hold: 6000, fadeOut: 10, gap: 10, resumeHold: 2400, stepOut: 10, stepIn: 10, dialogFade: 10 };
     }
     return { fadeIn: 1500, hold: 4500, fadeOut: 1500, gap: 600, resumeHold: 2000, stepOut: 220, stepIn: 380, dialogFade: 280 };
   }
@@ -255,6 +287,7 @@
   var dialogSourcesList = document.getElementById('dialog-sources-list');
   var dialogCloseX = document.getElementById('dialog-close-x');
   var dialogContinue = document.getElementById('dialog-continue');
+  var dialogContinueLabel = document.getElementById('dialog-continue-label');
 
   /* State */
   var queue = [];
@@ -266,6 +299,10 @@
   var isPaused = false;
   var isDialogOpen = false;
   var isDialogClosing = false;
+  var wasPausedBeforeDialog = false;
+  var lastFocusedEl = null;
+  var lastInputWasKeyboard = false;
+  var isKeyboardFocusedOnStage = false;
   var timerId = null;
 
   function shuffle(items, avoidFirst) {
@@ -339,9 +376,13 @@
     }
   }
 
+  function syncLiveRegion(polite) {
+    nameEl.setAttribute('aria-live', polite ? 'polite' : 'off');
+  }
+
   function syncPlaybackUI() {
     var pausedVisual = isPaused || isDialogOpen;
-    playbackToggle.setAttribute('aria-pressed', String(pausedVisual));
+    playbackToggle.setAttribute('data-paused', String(pausedVisual));
     playbackToggle.setAttribute(
       'aria-label',
       pausedVisual ? 'Continue displaying names' : 'Pause name display'
@@ -352,7 +393,7 @@
   function renderEntry(entry) {
     currentEntry = entry;
     nameEl.textContent = entry.name;
-    contextTrigger.setAttribute('aria-label', 'Read context for ' + entry.name);
+    contextTrigger.setAttribute('aria-label', 'Context for ' + entry.name);
   }
 
   function showNextName() {
@@ -360,6 +401,7 @@
     var entry = nextEntry();
     var t = getTimings();
 
+    syncLiveRegion(false);
     renderEntry(entry);
     phase = 'hidden';
     presenceEl.dataset.phase = 'hidden';
@@ -373,25 +415,35 @@
 
     timerId = window.setTimeout(function () {
       phase = 'holding';
-      timerId = window.setTimeout(beginFadeOut, t.hold);
+      if (!isKeyboardFocusedOnStage) {
+        timerId = window.setTimeout(beginFadeOut, t.hold);
+      }
     }, t.fadeIn);
   }
 
   function beginFadeOut() {
     clearTimer();
-    if (isPaused || isDialogOpen) return;
+    if (isPaused || isDialogOpen || isKeyboardFocusedOnStage) return;
 
     var t = getTimings();
     phase = 'fading-out';
     presenceEl.dataset.phase = 'fading-out';
 
     timerId = window.setTimeout(function () {
+      if (isPaused || isDialogOpen || isKeyboardFocusedOnStage) {
+        phase = 'holding';
+        presenceEl.dataset.phase = 'visible';
+        return;
+      }
+
       phase = 'gap';
       presenceEl.dataset.phase = 'hidden';
-      contextTrigger.disabled = true;
+      if (document.activeElement !== contextTrigger) {
+        contextTrigger.disabled = true;
+      }
 
       timerId = window.setTimeout(function () {
-        if (!isPaused && !isDialogOpen) {
+        if (!isPaused && !isDialogOpen && !isKeyboardFocusedOnStage) {
           showNextName();
         }
       }, t.gap);
@@ -401,6 +453,7 @@
   function pauseCycle() {
     clearTimer();
     isPaused = true;
+    syncLiveRegion(true);
 
     if (!currentEntry || phase === 'gap' || phase === 'hidden') {
       renderEntry(nextEntry());
@@ -415,6 +468,7 @@
   function resumeCycle() {
     clearTimer();
     isPaused = false;
+    syncLiveRegion(false);
     syncPlaybackUI();
 
     if (!currentEntry) {
@@ -428,17 +482,28 @@
     presenceEl.dataset.phase = 'visible';
 
     /* Give a calm moment before gently fading out to the next name */
-    timerId = window.setTimeout(beginFadeOut, t.resumeHold);
+    if (!isKeyboardFocusedOnStage) {
+      timerId = window.setTimeout(beginFadeOut, t.resumeHold);
+    }
   }
 
   /* Populate and open context dialog */
   function openContext() {
     if (!currentEntry || isDialogOpen) return;
 
-    pauseCycle();
+    lastFocusedEl = document.activeElement;
+    wasPausedBeforeDialog = isPaused;
+    clearTimer();
     isDialogOpen = true;
     isDialogClosing = false;
+    phase = 'paused';
+    contextTrigger.disabled = false;
+    presenceEl.dataset.phase = 'paused';
     syncPlaybackUI();
+
+    if (dialogContinueLabel) {
+      dialogContinueLabel.textContent = wasPausedBeforeDialog ? 'Close' : 'Close & Continue';
+    }
 
     /* Metadata */
     dialogMetaEl.innerHTML = '';
@@ -494,6 +559,12 @@
         textWrap.appendChild(pub);
         textWrap.appendChild(title);
         a.appendChild(textWrap);
+
+        var newTabNote = document.createElement('span');
+        newTabNote.className = 'sr-only';
+        newTabNote.textContent = ' (opens in new tab)';
+        a.appendChild(newTabNote);
+
         a.insertAdjacentHTML(
           'beforeend',
           '<svg class="dialog-source-link__icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>'
@@ -508,6 +579,7 @@
 
     dialogEl.scrollTop = 0;
     dialogEl.showModal();
+    dialogNameEl.focus();
     window.requestAnimationFrame(function () {
       dialogEl.classList.add('is-open');
     });
@@ -526,7 +598,20 @@
       }
       isDialogOpen = false;
       isDialogClosing = false;
-      resumeCycle();
+
+      if (wasPausedBeforeDialog) {
+        pauseCycle();
+      } else {
+        resumeCycle();
+      }
+
+      var focusTarget = (lastFocusedEl && document.contains(lastFocusedEl) && !lastFocusedEl.disabled)
+        ? lastFocusedEl
+        : contextTrigger;
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        focusTarget.focus();
+      }
+      lastFocusedEl = null;
     }, t.dialogFade);
   }
 
@@ -535,7 +620,6 @@
     var isDark = document.documentElement.getAttribute('data-theme') !== 'light';
     var nextLabel = isDark ? 'Switch to light theme' : 'Switch to dark theme';
     themeToggle.setAttribute('aria-label', nextLabel);
-    themeToggle.setAttribute('title', nextLabel);
   }
 
   function toggleTheme() {
@@ -559,6 +643,7 @@
     presenceEl.dataset.phase = 'stepping-out';
 
     timerId = window.setTimeout(function () {
+      syncLiveRegion(true);
       renderEntry(entry);
       presenceEl.dataset.phase = 'hidden';
       contextTrigger.disabled = false;
@@ -573,10 +658,41 @@
 
       timerId = window.setTimeout(function () {
         phase = 'holding';
-        timerId = window.setTimeout(beginFadeOut, t.hold);
+        if (!isKeyboardFocusedOnStage) {
+          timerId = window.setTimeout(beginFadeOut, t.hold);
+        }
       }, t.stepIn);
     }, t.stepOut);
   }
+
+  /* Track input modality so keyboard focus on the stage holds auto-advance safely */
+  document.addEventListener('keydown', function () {
+    lastInputWasKeyboard = true;
+  }, true);
+
+  document.addEventListener('pointerdown', function () {
+    lastInputWasKeyboard = false;
+  }, true);
+
+  contextTrigger.addEventListener('focus', function () {
+    if (!lastInputWasKeyboard) return;
+    isKeyboardFocusedOnStage = true;
+    if (!isPaused && !isDialogOpen) {
+      clearTimer();
+      phase = 'holding';
+      presenceEl.dataset.phase = 'visible';
+      contextTrigger.disabled = false;
+    }
+  });
+
+  contextTrigger.addEventListener('blur', function () {
+    if (!isKeyboardFocusedOnStage) return;
+    isKeyboardFocusedOnStage = false;
+    if (!isPaused && !isDialogOpen && currentEntry) {
+      clearTimer();
+      timerId = window.setTimeout(beginFadeOut, getTimings().resumeHold);
+    }
+  });
 
   /* Event Listeners */
   contextTrigger.addEventListener('click', openContext);
@@ -617,7 +733,7 @@
 
   /* Keyboard controls when dialog is closed */
   document.addEventListener('keydown', function (event) {
-    if (isDialogOpen) return;
+    if (isDialogOpen || event.metaKey || event.ctrlKey || event.altKey) return;
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
@@ -643,6 +759,15 @@
 
   themeToggle.addEventListener('click', toggleTheme);
 
+  /* Pause automatically if user turns on reduced motion while viewing */
+  if (typeof reducedMotionQuery.addEventListener === 'function') {
+    reducedMotionQuery.addEventListener('change', function (event) {
+      if (event.matches && !isDialogOpen && !isPaused) {
+        pauseCycle();
+      }
+    });
+  }
+
   /* Pause cleanly when tab is hidden so timers stay crisp */
   var hiddenWhileRunning = false;
   document.addEventListener('visibilitychange', function () {
@@ -653,7 +778,7 @@
       }
     } else if (hiddenWhileRunning) {
       hiddenWhileRunning = false;
-      if (!isPaused && !isDialogOpen) {
+      if (!isPaused && !isDialogOpen && !isKeyboardFocusedOnStage) {
         showNextName();
       }
     }
@@ -664,5 +789,10 @@
   syncPlaybackUI();
   queue = shuffle(ENTRIES, null);
   queueIndex = -1;
-  showNextName();
+  if (reducedMotionQuery.matches) {
+    renderEntry(nextEntry());
+    pauseCycle();
+  } else {
+    showNextName();
+  }
 })();

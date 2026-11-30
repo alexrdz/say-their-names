@@ -20,6 +20,15 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <noscript>
+    <style>
+      .name-presence,
+      .site-chrome--bottom,
+      #theme-toggle {
+        display: none !important;
+      }
+    </style>
+  </noscript>
 </head>
 <body>
   <!-- Subtle architectural projection frame -->
@@ -37,7 +46,6 @@
       id="theme-toggle"
       class="icon-btn"
       aria-label="Switch to light theme"
-      title="Switch to light theme"
     >
       <svg class="icon icon--sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
         <circle cx="12" cy="12" r="4"></circle>
@@ -51,7 +59,7 @@
 
   <main class="stage" id="stage" aria-label="Memorial name display">
     <div class="name-presence" id="name-presence" data-phase="hidden">
-      <h2 class="name-display" id="name-display" aria-live="polite" aria-atomic="true"></h2>
+      <h2 class="name-display" id="name-display" aria-live="off" aria-atomic="true"></h2>
 
       <div class="indicator-slot">
         <span class="indicator-stem" aria-hidden="true"></span>
@@ -61,11 +69,11 @@
           class="context-trigger"
           aria-haspopup="dialog"
           aria-controls="context-dialog"
-          aria-label="Read full context"
+          aria-label="Context"
           disabled
         >
           <span class="context-trigger__mark" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true">
               <line x1="8" y1="2" x2="8" y2="14"></line>
               <line x1="2" y1="8" x2="14" y2="8"></line>
             </svg>
@@ -175,7 +183,7 @@
         id="prev-btn"
         class="icon-btn icon-btn--nav"
         aria-label="Previous name"
-        title="Previous name (Left Arrow)"
+        aria-keyshortcuts="ArrowLeft"
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"></polyline>
@@ -186,7 +194,7 @@
         type="button"
         id="playback-toggle"
         class="playback-btn"
-        aria-pressed="false"
+        data-paused="false"
         aria-label="Pause name display"
       >
         <svg class="icon icon--pause" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
@@ -204,7 +212,7 @@
         id="next-btn"
         class="icon-btn icon-btn--nav"
         aria-label="Next name"
-        title="Next name (Right Arrow)"
+        aria-keyshortcuts="ArrowRight"
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"></polyline>
@@ -217,7 +225,6 @@
     id="context-dialog"
     class="context-dialog"
     aria-labelledby="dialog-name"
-    aria-describedby="dialog-body"
   >
     <article class="dialog-dossier">
       <div class="dialog-topbar">
@@ -226,8 +233,7 @@
           type="button"
           id="dialog-close-x"
           class="icon-btn icon-btn--dialog"
-          aria-label="Close context and continue"
-          title="Close and continue"
+          aria-label="Close context"
         >
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -237,7 +243,7 @@
       </div>
 
       <div class="dialog-content">
-        <h2 class="dialog-name" id="dialog-name"></h2>
+        <h2 class="dialog-name" id="dialog-name" tabindex="-1"></h2>
 
         <div class="dialog-body" id="dialog-body"></div>
 
@@ -249,7 +255,7 @@
 
       <div class="dialog-footer">
         <button type="button" id="dialog-continue" class="continue-btn">
-          <span>Close &amp; Continue</span>
+          <span id="dialog-continue-label">Close &amp; Continue</span>
         </button>
       </div>
     </article>
